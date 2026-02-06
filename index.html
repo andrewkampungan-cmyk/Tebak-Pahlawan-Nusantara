@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tebak Pahlawan Nusantara</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-dark: #4338ca;
+            --secondary: #10B981;
+            --danger: #EF4444;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-main: #1F2937;
+            --text-light: #6B7280;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: var(--text-main);
+        }
+
+        /* Container Utama */
+        .game-container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 600px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            overflow: hidden;
+            position: relative;
+            backdrop-filter: blur(10px);
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header & Progress */
+        .header {
+            padding: 20px 24px;
+            background: rgba(255,255,255,0.5);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .score-badge {
+            background: var(--primary);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 5px rgba(79, 70, 229, 0.4);
+        }
+
+        .progress-bar-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: #E5E7EB;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--secondary);
+            width: 0%;
+            transition: width 0.5s ease-in-out;
+        }
+
+        /* Screen Sections */
+        .screen {
+            padding: 30px 24px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Start Screen */
+        .hero-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        h1 {
+            color: var(--text-main);
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+
+        p {
+            color: var(--text-light);
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        /* Quiz Layout */
+        .question-card {
+            background: #F3F4F6;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border-left: 5px solid var(--primary);
+            text-align: left;
+        }
+
+        .question-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--primary);
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 480px) {
+            .options-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* Buttons */
+        .btn {
+            border: none;
+            padding: 15px 20px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+            box-shadow: 0 4px 6px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-option {
+            background: white;
+            border: 2px solid #E5E7EB;
+            color: var(--text-main);
+            text-align: left;
+        }
+
+        .btn-option:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: #EEF2FF;
+            transform: translateY(-2px);
+        }
+
+        /* States for answers */
+        .btn-option.correct {
+            background: var(--secondary) !important;
+            border-color: var(--secondary) !important;
+            color: white !important;
+            animation: pulse 0.5s;
+        }
+
+        .btn-option.wrong {
+            background: var(--danger) !important;
+            border-color: var(--danger) !important;
+            color: white !important;
+            animation: shake 0.5s;
+        }
+
+        .btn-option:disabled {
+            cursor: default;
+            transform: none !important;
+            opacity: 0.7;
+        }
+
+        /* Result Screen */
+        .result-score {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 10px 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+            margin-top: 10px;
+        }
+
+        .stat-box {
+            background: #F9FAFB;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <!-- Progress Bar (Fixed Top) -->
+    <div class="progress-bar-container">
+        <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="screen">
+        <span class="hero-icon">🦅</span>
+        <h1>Kuis Pahlawan Nusantara</h1>
+        <p>Uji pengetahuan sejarahmu! Tebak nama pahlawan nasional berdasarkan ciri-ciri dan jasanya.</p>
+        <button class="btn btn-primary" onclick="game.start()">Mulai Petualangan</button>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div id="quiz-screen" class="screen hidden" style="justify-content: flex-start;">
+        <div class="header">
+            <div class="score-badge">Skor: <span id="score-display">0</span></div>
+            <div style="font-size: 0.9rem; font-weight: 600; color: var(--text-light);">
+                Soal <span id="q-current">1</span>/<span id="q-total">10</span>
+            </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <div class="question-card">
+                <span class="question-label">Siapakah Saya?</span>
+                <p class="question-text" id="question-text">Loading...</p>
+            </div>
+
+            <div class="options-grid" id="options-container">
+                <!-- Options will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div id="result-screen" class="screen hidden">
+        <span class="hero-icon" id="result-icon">🏆</span>
+        <h2 id="result-title">Permainan Selesai!</h2>
+        
+        <div class="result-score" id="final-score">0</div>
+        <p id="result-msg">Skor Akhir Anda</p>
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">Jawaban Benar</div>
+                <div class="stat-value" id="correct-count" style="color: var(--secondary)">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Jawaban Salah</div>
+                <div class="stat-value" id="wrong-count" style="color: var(--danger)">0</div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="game.restart()">Main Lagi</button>
+    </div>
+</div>
+
+<script>
+    // --- Data Soal ---
+    const questionData = [
+        {
+            clue: "Saya berasal dari Aceh dan dijuluki 'Srikandi Aceh'. Saya terus memimpin perang gerilya melawan Belanda di hutan meskipun penglihatan saya mulai rabun.",
+            options: ["R.A. Kartini", "Cut Nyak Dien", "Cut Meutia", "Dewi Sartika"],
+            answer: "Cut Nyak Dien"
+        },
+        {
+            clue: "Saya adalah pendiri organisasi Budi Utomo pada tahun 1908 yang menandai masa Kebangkitan Nasional.",
+            options: ["Dr. Soetomo", "H.O.S Cokroaminoto", "Douwes Dekker", "Ki Hajar Dewantara"],
+            answer: "Dr. Soetomo"
+        },
+        {
+            clue: "Dikenal sebagai Bapak Pendidikan Nasional. Saya mendirikan Taman Siswa dengan semboyan 'Tut Wuri Handayani'.",
+            options: ["Moh. Yamin", "Ki Hajar Dewantara", "Ahmad Dahlan", "Soepomo"],
+            answer: "Ki Hajar Dewantara"
+        },
+        {
+            clue: "Panglima Besar pertama TNI. Saya memimpin perang gerilya melawan agresi militer Belanda meskipun dalam keadaan sakit parah dan harus ditandu.",
+            options: ["Jenderal Sudirman", "Jenderal A. Yani", "Gatot Subroto", "Bung Tomo"],
+            answer: "Jenderal Sudirman"
+        },
+        {
+            clue: "Saya memimpin perlawanan rakyat Maluku melawan Belanda pada tahun 1817 dan berhasil merebut Benteng Duurstede.",
+            options: ["Sultan Hasanuddin", "Kapitan Pattimura", "Pangeran Antasari", "Tuanku Imam Bonjol"],
+            answer: "Kapitan Pattimura"
+        },
+        {
+            clue: "Berasal dari Sulawesi Selatan, dijuluki 'Ayam Jantan dari Timur' karena keberanian saya melawan VOC.",
+            options: ["Sultan Hasanuddin", "Sultan Ageng Tirtayasa", "Pangeran Diponegoro", "Aru Palaka"],
+            answer: "Sultan Hasanuddin"
+        },
+        {
+            clue: "Tokoh yang membakar semangat 'Arek-arek Suroboyo' dalam pertempuran 10 November 1945 dengan pidato yang berapi-api.",
+            options: ["Soekarno", "Bung Hatta", "Bung Tomo", "Tan Malaka"],
+            answer: "Bung Tomo"
+        },
+        {
+            clue: "Wakil Presiden RI pertama. Saya dikenal sebagai Bapak Koperasi Indonesia.",
+            options: ["Sutan Syahrir", "Mohammad Hatta", "Adam Malik", "Djuanda"],
+            answer: "Mohammad Hatta"
+        },
+        {
+            clue: "Pahlawan wanita dari Jawa Barat yang merintis pendidikan untuk kaum perempuan dengan mendirikan 'Sakola Istri'.",
+            options: ["R.A. Kartini", "Fatmawati", "Dewi Sartika", "Rasuna Said"],
+            answer: "Dewi Sartika"
+        },
+        {
+            clue: "Pemimpin Perang Padri di Sumatera Barat melawan kolonial Belanda.",
+            options: ["Sisingamangaraja XII", "Teuku Umar", "Tuanku Imam Bonjol", "Pangeran Diponegoro"],
+            answer: "Tuanku Imam Bonjol"
+        }
+    ];
+
+    // --- Game Logic ---
+    const game = {
+        questions: [],
+        currentIdx: 0,
+        score: 0,
+        correctAnswers: 0,
+        isAnswering: false, // Prevent double clicks
+
+        // DOM Elements
+        elStart: document.getElementById('start-screen'),
+        elQuiz: document.getElementById('quiz-screen'),
+        elResult: document.getElementById('result-screen'),
+        elQuestion: document.getElementById('question-text'),
+        elOptions: document.getElementById('options-container'),
+        elScore: document.getElementById('score-display'),
+        elProgress: document.getElementById('progress-fill'),
+        elQCurrent: document.getElementById('q-current'),
+        elQTotal: document.getElementById('q-total'),
+
+        start: function() {
+            // Reset state
+            this.score = 0;
+            this.currentIdx = 0;
+            this.correctAnswers = 0;
+            this.questions = this.shuffleArray([...questionData]); // Shuffle questions too
+            
+            // Update UI
+            this.updateScore();
+            this.elQTotal.innerText = this.questions.length;
+            this.updateProgress();
+
+            // Switch screens
+            this.elStart.classList.add('hidden');
+            this.elResult.classList.add('hidden');
+            this.elQuiz.classList.remove('hidden');
+
+            this.loadQuestion();
+        },
+
+        loadQuestion: function() {
+            this.isAnswering = false;
+            const q = this.questions[this.currentIdx];
+            
+            // Set text with fade animation
+            this.elQuestion.style.opacity = 0;
+            setTimeout(() => {
+                this.elQuestion.innerText = q.clue;
+                this.elQuestion.style.opacity = 1;
+            }, 200);
+
+            this.elQCurrent.innerText = this.currentIdx + 1;
+            this.updateProgress();
+
+            // Render Options
+            this.elOptions.innerHTML = '';
+            
+            // Shuffle options for display
+            const shuffledOptions = this.shuffleArray([...q.options]);
+
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-option';
+                btn.innerText = opt;
+                btn.onclick = () => this.checkAnswer(btn, opt, q.answer);
+                this.elOptions.appendChild(btn);
+            });
+        },
+
+        checkAnswer: function(btnElement, selected, correct) {
+            if (this.isAnswering) return;
+            this.isAnswering = true;
+
+            const buttons = this.elOptions.querySelectorAll('button');
+            
+            if (selected === correct) {
+                // Correct
+                btnElement.classList.add('correct');
+                this.score += 10;
+                this.correctAnswers++;
+            } else {
+                // Wrong
+                btnElement.classList.add('wrong');
+                this.score = Math.max(0, this.score - 5); // Score cannot go below 0
+                
+                // Highlight the correct one
+                buttons.forEach(btn => {
+                    if (btn.innerText === correct) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+
+            // Disable all buttons
+            buttons.forEach(b => b.disabled = true);
+            this.updateScore();
+
+            // Auto navigate
+            setTimeout(() => {
+                this.nextQuestion();
+            }, 1500); // 1.5s delay to read feedback
+        },
+
+        nextQuestion: function() {
+            this.currentIdx++;
+            if (this.currentIdx < this.questions.length) {
+                this.loadQuestion();
+            } else {
+                this.showResults();
+            }
+        },
+
+        showResults: function() {
+            this.elQuiz.classList.add('hidden');
+            this.elResult.classList.remove('hidden');
+
+            // Set final stats
+            document.getElementById('final-score').innerText = this.score;
+            document.getElementById('correct-count').innerText = this.correctAnswers;
+            document.getElementById('wrong-count').innerText = this.questions.length - this.correctAnswers;
+
+            // Dynamic Title based on score
+            const percentage = (this.correctAnswers / this.questions.length) * 100;
+            const title = document.getElementById('result-title');
+            const icon = document.getElementById('result-icon');
+            const msg = document.getElementById('result-msg');
+
+            if (percentage === 100) {
+                icon.innerText = "🥇";
+                title.innerText = "Sempurna!";
+                msg.innerText = "Pengetahuan sejarahmu luar biasa!";
+            } else if (percentage >= 70) {
+                icon.innerText = "🥈";
+                title.innerText = "Hebat!";
+                msg.innerText = "Kamu mengenal pahlawan dengan baik.";
+            } else {
+                icon.innerText = "📚";
+                title.innerText = "Belajar Lagi Yuk!";
+                msg.innerText = "Jangan lupakan jasa pahlawan kita.";
+            }
+        },
+
+        updateScore: function() {
+            this.elScore.innerText = this.score;
+        },
+
+        updateProgress: function() {
+            const percent = ((this.currentIdx) / this.questions.length) * 100;
+            this.elProgress.style.width = `${percent}%`;
+        },
+
+        restart: function() {
+            this.start();
+        },
+
+        // Utility: Fisher-Yates Shuffle
+        shuffleArray: function(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+    };
+
+</script>
+
+</body>
+</html>
